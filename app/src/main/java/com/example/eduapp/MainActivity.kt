@@ -196,113 +196,74 @@ fun ScoreScreen(navController: NavHostController, modifier: Modifier = Modifier)
 
 }
 
-//test db Screen
+// test db Screen
 @Composable
-
 fun TestDBScreen(currentContext: Context, modifier: Modifier = Modifier) {
+    // 1. Use remember to avoid rebuilding the database and factory on every recomposition
+    val db = remember {
+        Room.databaseBuilder(
+            currentContext.applicationContext,
+            AppDatabase::class.java,
+            "app_db"
+        ).build()
+    }
 
-    //steps to work with DB
-
-    val db = Room.databaseBuilder(
-
-        currentContext,
-
-        AppDatabase::class.java,
-
-        "app_db"
-
-    ).build()
-
-    val factory = AppViewModelFactory(db.appDao())
-
-    val viewModel: AppViewModel = viewModel(factory = factory)
+    // 2. The ViewModel will now be correctly scoped and won't be recreated unnecessarily
+    val viewModel: AppViewModel = viewModel(
+        factory = remember { AppViewModelFactory(db.appDao()) }
+    )
 
     val users by viewModel.users.collectAsStateWithLifecycle(initialValue = emptyList())
-
-
 
     var name by remember { mutableStateOf("") }
 
     Column(
-
         modifier
-
             .fillMaxSize()
-
             .padding(16.dp)
-
     ) {
-
         OutlinedTextField(
-
             value = name,
-
             onValueChange = { name = it },
-
             label = { Text("Username") },
-
             modifier = Modifier.fillMaxWidth()
-
         )
-
-
 
         Spacer(modifier = Modifier.height(8.dp))
 
-
-
         Row {
-
-            Button(onClick = {
-
-                viewModel.addUser(name)
-
-                name = ""
-
-            }) {
-
+            Button(
+                onClick = {
+                    if (name.isNotBlank()) {
+                        viewModel.addUser(name)
+                        name = ""
+                    }
+                },
+                enabled = name.isNotBlank() // 3. Disable button if input is empty
+            ) {
                 Text("Add User")
-
             }
-
-
 
             Spacer(modifier = Modifier.width(8.dp))
 
-
-
             Button(onClick = {
-
                 viewModel.clearUsers()
-
             }) {
-
                 Text("Clear")
-
             }
-
         }
 
         Spacer(modifier = Modifier.height(16.dp))
 
         LazyColumn {
-
             items(users) { user ->
-
                 Text(
-
-                    text = "ID: ${user.id}, ${user.username}, score=${user.score}, level=${user.level}"
-
+                    text = "ID: ${user.id}, ${user.username}, score=${user.score}, level=${user.level}",
+                    modifier = Modifier.padding(vertical = 4.dp)
                 )
-
             }
-
         }
-
     }
-
-
-
 }
 
 
