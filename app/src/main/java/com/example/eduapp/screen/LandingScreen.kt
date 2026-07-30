@@ -48,15 +48,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 
+import com.example.eduapp.viewmodel.AppViewModel
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LandingScreen(navController: NavHostController, modifier: Modifier = Modifier) {
+fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, modifier: Modifier = Modifier) {
     var name by remember { mutableStateOf("") }
     var selectedLevel by remember { mutableStateOf("1") }
 
-    val backgroundColor = Color(0xFF0D1B3E)
-    val cardBgColor = Color(0xFF162A5A)
+    val backgroundColor = if (viewModel.isDarkMode) Color(0xFF050B18) else Color(0xFF0D1B3E)
+    val cardBgColor = if (viewModel.isDarkMode) Color(0xFF0D162B) else Color(0xFF162A5A)
     val accentColor = Color(0xFFFFB300)
+    val secondaryCardColor = if (viewModel.isDarkMode) Color(0xFF1A2A4E) else Color(0xFF2E4D9C)
 
     Box(
         modifier = modifier
@@ -77,7 +80,7 @@ fun LandingScreen(navController: NavHostController, modifier: Modifier = Modifie
                     IconButton(
                         onClick = { navController.navigate("setting") },
                         modifier = Modifier
-                            .background(Color(0xFF2E4D9C), CircleShape)
+                            .background(secondaryCardColor, CircleShape)
                             .size(40.dp)
                     ) {
                         Icon(
@@ -123,7 +126,7 @@ fun LandingScreen(navController: NavHostController, modifier: Modifier = Modifie
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .border(2.dp, Color(0xFF2E4D9C), RoundedCornerShape(16.dp))
+                    .border(2.dp, secondaryCardColor, RoundedCornerShape(16.dp))
                     .background(cardBgColor, RoundedCornerShape(16.dp))
                     .padding(16.dp)
             ) {
@@ -179,6 +182,7 @@ fun LandingScreen(navController: NavHostController, modifier: Modifier = Modifie
                     icon = "🌱",
                     color = Color(0xFF4CAF50),
                     isSelected = selectedLevel == "1",
+                    isDarkMode = viewModel.isDarkMode,
                     onClick = { selectedLevel = "1" }
                 )
                 LevelCard(
@@ -189,6 +193,7 @@ fun LandingScreen(navController: NavHostController, modifier: Modifier = Modifie
                     icon = "🏔️",
                     color = Color(0xFF2196F3),
                     isSelected = selectedLevel == "2",
+                    isDarkMode = viewModel.isDarkMode,
                     onClick = { selectedLevel = "2" }
                 )
                 LevelCard(
@@ -199,6 +204,7 @@ fun LandingScreen(navController: NavHostController, modifier: Modifier = Modifie
                     icon = "🏆",
                     color = Color(0xFF9C27B0),
                     isSelected = selectedLevel == "3",
+                    isDarkMode = viewModel.isDarkMode,
                     onClick = { selectedLevel = "3" }
                 )
             }
@@ -248,6 +254,7 @@ fun RowScope.LevelCard(
     icon: String,
     color: Color,
     isSelected: Boolean,
+    isDarkMode: Boolean = false,
     onClick: () -> Unit
 ) {
     Card(
@@ -261,7 +268,7 @@ fun RowScope.LevelCard(
             .clickable { onClick() },
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(
-            containerColor = if (isSelected) color.copy(alpha = 0.2f) else Color(0xFFE3F2FD)
+            containerColor = if (isSelected) color.copy(alpha = 0.2f) else if (isDarkMode) Color(0xFF262626) else Color(0xFFE3F2FD)
         )
     ) {
         Column(

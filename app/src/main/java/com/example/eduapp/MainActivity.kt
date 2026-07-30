@@ -59,7 +59,7 @@ fun AppNav(currentContext: Context, viewModel: AppViewModel) {
     val navController = rememberNavController()
     //set NavHost and the routes
     NavHost(navController = navController, startDestination = "landing") {
-        composable("landing") { LandingScreen(navController) }
+        composable("landing") { LandingScreen(navController, viewModel = viewModel) }
         composable("setting") { SettingScreen(currentContext, navController, viewModel) }
         composable(
             route = "game/{userName}/{level}",
@@ -72,7 +72,7 @@ fun AppNav(currentContext: Context, viewModel: AppViewModel) {
             val level = backStackEntry.arguments?.getString("level") ?: "1"
             GameScreen(currentContext, navController, viewModel, userName, level)
         }
-        composable("score") { ScoreScreen(currentContext, navController) }
+        composable("score") { ScoreScreen(currentContext, navController, viewModel = viewModel) }
         composable("testDB") { TestDBScreen(currentContext) }
 
     }

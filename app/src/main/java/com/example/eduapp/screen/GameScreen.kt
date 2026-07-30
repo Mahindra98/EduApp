@@ -18,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
@@ -64,9 +63,10 @@ fun GameScreen(
     level: String,
     modifier: Modifier = Modifier
 ) {
-    val backgroundColor = Color(0xFF0D1B3E)
-    val cardBgColor = Color(0xFF162A5A)
+    val backgroundColor = if (viewModel.isDarkMode) Color(0xFF050B18) else Color(0xFF0D1B3E)
+    val cardBgColor = if (viewModel.isDarkMode) Color(0xFF0D162B) else Color(0xFF162A5A)
     val accentColor = Color(0xFFFFB300)
+    val secondaryColor = if (viewModel.isDarkMode) Color(0xFF1A2A4E) else Color(0xFF2E4D9C)
     
     val toneGenerator = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 100) }
 
@@ -170,7 +170,7 @@ fun GameScreen(
             Card(
                 modifier = Modifier
                     .size(280.dp)
-                    .border(2.dp, Color(0xFF2E4D9C), RoundedCornerShape(24.dp)),
+                    .border(2.dp, secondaryColor, RoundedCornerShape(24.dp)),
                 shape = RoundedCornerShape(24.dp),
                 colors = CardDefaults.cardColors(containerColor = Color.White),
                 elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
@@ -288,7 +288,7 @@ fun GameScreen(
                     },
                     modifier = Modifier.fillMaxWidth(0.8f).height(56.dp),
                     shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2E4D9C))
+                    colors = ButtonDefaults.buttonColors(containerColor = secondaryColor)
                 ) {
                     Text(
                         if (currentQuestionIndex < quizImages.size - 1) "NEXT QUESTION" else "SEE RESULTS",

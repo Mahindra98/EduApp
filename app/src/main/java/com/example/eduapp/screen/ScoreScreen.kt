@@ -1,9 +1,7 @@
 package com.example.eduapp.screen
 
 import android.content.Context
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -37,31 +35,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
-import androidx.room.Room
-import com.example.eduapp.database.AppDatabase
 import com.example.eduapp.viewmodel.AppViewModel
-import com.example.eduapp.viewmodel.AppViewModelFactory
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun ScoreScreen(currentContext: Context, navController: NavHostController, modifier: Modifier = Modifier) {
-    val backgroundColor = Color(0xFF0D1B3E)
-    val cardBgColor = Color(0xFF162A5A)
+fun ScoreScreen(currentContext: Context, navController: NavHostController, viewModel: AppViewModel, modifier: Modifier = Modifier) {
+    val backgroundColor = if (viewModel.isDarkMode) Color(0xFF050B18) else Color(0xFF0D1B3E)
+    val cardBgColor = if (viewModel.isDarkMode) Color(0xFF0D162B) else Color(0xFF162A5A)
     val accentColor = Color(0xFFFFB300)
-
-    val db = remember {
-        Room.databaseBuilder(
-            currentContext.applicationContext,
-            AppDatabase::class.java,
-            "app_db"
-        ).build()
-    }
-
-    val viewModel: AppViewModel = viewModel(
-        factory = remember { AppViewModelFactory(db.appDao()) }
-    )
 
     val users by viewModel.users.collectAsStateWithLifecycle(initialValue = emptyList())
     

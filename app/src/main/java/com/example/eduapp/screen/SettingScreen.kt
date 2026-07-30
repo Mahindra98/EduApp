@@ -69,8 +69,8 @@ fun SettingScreen(
     viewModel: AppViewModel,
     modifier: Modifier = Modifier
 ) {
-    val backgroundColor = Color(0xFF0D1B3E)
-    val cardBgColor = Color(0xFF162A5A)
+    val backgroundColor = if (viewModel.isDarkMode) Color(0xFF050B18) else Color(0xFF0D1B3E)
+    val cardBgColor = if (viewModel.isDarkMode) Color(0xFF0D162B) else Color(0xFF162A5A)
     val accentColor = Color(0xFFFFB300)
 
     var expandedLanguage by remember { mutableStateOf(false) }
