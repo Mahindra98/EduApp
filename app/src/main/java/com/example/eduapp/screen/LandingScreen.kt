@@ -49,12 +49,17 @@ import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
 import com.example.eduapp.viewmodel.AppViewModel
 
+/**
+ * The entry screen of the application where users enter their name and select difficulty.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, modifier: Modifier = Modifier) {
+    // State management for user input and level selection, surviving configuration changes
     var name by rememberSaveable { mutableStateOf("") }
     var selectedLevel by rememberSaveable { mutableStateOf("1") }
 
+    // Dynamic theme colors based on dark mode setting
     val backgroundColor = if (viewModel.isDarkMode) Color(0xFF050B18) else Color(0xFF0D1B3E)
     val cardBgColor = if (viewModel.isDarkMode) Color(0xFF0D162B) else Color(0xFF162A5A)
     val accentColor = Color(0xFFFFB300)
@@ -63,9 +68,9 @@ fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, mod
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(backgroundColor)
+            .background(backgroundColor),
     ) {
-        // Main Content
+        // Main scrollable content
         Column(
             modifier = Modifier
                 .fillMaxSize()
@@ -73,7 +78,7 @@ fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, mod
                 .verticalScroll(rememberScrollState()),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            // Settings Icon
+            // Top settings button
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     IconButton(
@@ -94,7 +99,7 @@ fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, mod
 
             Spacer(modifier = Modifier.height(20.dp))
 
-            // Title section
+            // Application branding
             Text(
                 text = "CALC",
                 fontSize = 60.sp,
@@ -121,7 +126,7 @@ fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, mod
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Name input container
+            // User Identification Card
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -159,7 +164,7 @@ fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, mod
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Level selection header
+            // Difficulty selection header
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("🏆", fontSize = 24.sp)
                 Spacer(modifier = Modifier.width(8.dp))
@@ -168,7 +173,7 @@ fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, mod
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            // Level Cards
+            // Level selection grid (using Row with weights)
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -182,8 +187,9 @@ fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, mod
                     color = Color(0xFF4CAF50),
                     isSelected = selectedLevel == "1",
                     isDarkMode = viewModel.isDarkMode,
-                    onClick = { selectedLevel = "1" }
-                )
+                ) {
+                    selectedLevel = "1"
+                }
                 LevelCard(
                     level = "2",
                     title = "Adept",
@@ -193,8 +199,9 @@ fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, mod
                     color = Color(0xFF2196F3),
                     isSelected = selectedLevel == "2",
                     isDarkMode = viewModel.isDarkMode,
-                    onClick = { selectedLevel = "2" }
-                )
+                ) {
+                    selectedLevel = "2"
+                }
                 LevelCard(
                     level = "3",
                     title = "Master",
@@ -204,16 +211,18 @@ fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, mod
                     color = Color(0xFF9C27B0),
                     isSelected = selectedLevel == "3",
                     isDarkMode = viewModel.isDarkMode,
-                    onClick = { selectedLevel = "3" }
-                )
+                ) {
+                    selectedLevel = "3"
+                }
             }
 
             Spacer(modifier = Modifier.height(40.dp))
 
-            // Start Button
+            // Action button to trigger quiz start
             Button(
                 onClick = {
                     if (name.isNotBlank()) {
+                        // Navigate to GameScreen passing selected parameters
                         navController.navigate("game/$name/$selectedLevel")
                     }
                 },
@@ -247,6 +256,9 @@ fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, mod
     }
 }
 
+/**
+ * UI Component for a single level selection card.
+ */
 @Composable
 fun RowScope.LevelCard(
     level: String,
@@ -279,6 +291,7 @@ fun RowScope.LevelCard(
                 .fillMaxWidth(),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
+            // Visual icon for level
             Box(
                 modifier = Modifier
                     .size(50.dp)
@@ -300,6 +313,7 @@ fun RowScope.LevelCard(
                 minLines = 3
             )
             Spacer(modifier = Modifier.height(8.dp))
+            // Promotional badge for level
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
