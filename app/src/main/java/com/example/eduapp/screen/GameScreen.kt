@@ -58,6 +58,10 @@ import androidx.navigation.NavHostController
 import com.example.eduapp.helper.rememberAssetImage
 import com.example.eduapp.viewmodel.AppViewModel
 
+/**
+ * The main gameplay screen where the quiz is conducted.
+ * Handles sequential question loading, numeric validation, audio feedback, and rotation logic.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun GameScreen(
@@ -66,30 +70,36 @@ fun GameScreen(
     viewModel: AppViewModel,
     userName: String,
     level: String,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
+    // Detect screen orientation for responsive layout adjustments
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
+    // Theme-aware colors synced with AppViewModel state
     val backgroundColor = if (viewModel.isDarkMode) Color(0xFF050B18) else Color(0xFF0D1B3E)
     val cardBgColor = if (viewModel.isDarkMode) Color(0xFF0D162B) else Color(0xFF162A5A)
     val accentColor = Color(0xFFFFB300)
     val secondaryColor = if (viewModel.isDarkMode) Color(0xFF1A2A4E) else Color(0xFF2E4D9C)
     
+    // Audio engine for correct/incorrect tones
     val toneGenerator = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 100) }
 
+    // Dynamically scan the assets folder for all images belonging to the selected level and shuffle them
     val quizImages = remember(level) {
         try {
             val files = currentContext.assets.list(level)
             files?.asSequence()
                 ?.filter { it.endsWith(".png") || it.endsWith(".jpg") }
                 ?.map { "$level/$it" }
+                ?.shuffled() // Shuffles the questions for a unique experience every time
                 ?.toList() ?: emptyList()
         } catch (_: Exception) {
             emptyList()
         }
     }
 
+    // Persistent state for gameplay progress that survives screen rotation
     var currentQuestionIndex by rememberSaveable { mutableIntStateOf(0) }
     var score by rememberSaveable { mutableIntStateOf(0) }
     var userAnswer by rememberSaveable { mutableStateOf("") }
@@ -97,6 +107,7 @@ fun GameScreen(
     var feedbackText by rememberSaveable { mutableStateOf("") }
     var isAnswered by rememberSaveable { mutableStateOf(value = false) }
 
+    // Resolve the current image path based on the sequential index
     val currentImagePath = if (currentQuestionIndex < quizImages.size) {
         quizImages[currentQuestionIndex]
     } else {
@@ -105,12 +116,15 @@ fun GameScreen(
 
     val totalPossibleScore = quizImages.size * 10
 
+    // Extract correct answer from image filename
     val correctAnswer = remember(currentImagePath) {
-        currentImagePath?.substringBeforeLast(".")?.substringAfterLast("_") ?: ""
+        com.example.eduapp.helper.extractAnswerFromPath(currentImagePath)
     }
 
+    // Asynchronously load the image bitmap from assets
     val imageBitmap = currentImagePath?.let { rememberAssetImage(it) }
 
+    // Finalize quiz: Save results to Room database and transition to ScoreScreen
     if (quizFinished || (currentQuestionIndex >= quizImages.size)) {
         viewModel.addUser(userName, level, score)
         navController.navigate("score")
@@ -131,6 +145,7 @@ fun GameScreen(
         },
         containerColor = backgroundColor
     ) { innerPadding ->
+        // Responsive Layout: Use Row for landscape (side-by-side) and Column for portrait (stacked)
         if (isLandscape) {
             Row(
                 modifier = modifier
@@ -140,12 +155,12 @@ fun GameScreen(
                 horizontalArrangement = Arrangement.spacedBy(24.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                // Left Side: Image
+                // Left Hemisphere: Image Display
                 Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
                     QuizImageCard(imageBitmap)
                 }
 
-                // Right Side: Input/Feedback
+                // Right Hemisphere: Player Stats and Input Control
                 Column(
                     modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
                     horizontalAlignment = Alignment.CenterHorizontally,
@@ -182,6 +197,7 @@ fun GameScreen(
                 }
             }
         } else {
+            // Standard Portrait layout
             Column(
                 modifier = modifier
                     .fillMaxSize()
@@ -235,6 +251,9 @@ fun GameScreen(
     }
 }
 
+/**
+ * Top card component showing username, current progress, and running score.
+ */
 @Composable
 fun QuizStatsCard(userName: String, currentIndex: Int, totalCount: Int, score: Int, totalPossible: Int, bgColor: Color, accentColor: Color) {
     Card(
@@ -261,6 +280,9 @@ fun QuizStatsCard(userName: String, currentIndex: Int, totalCount: Int, score: I
     }
 }
 
+/**
+ * Visual card for displaying the quiz question image.
+ */
 @Composable
 fun QuizImageCard(imageBitmap: androidx.compose.ui.graphics.ImageBitmap?) {
     Card(
@@ -283,6 +305,9 @@ fun QuizImageCard(imageBitmap: androidx.compose.ui.graphics.ImageBitmap?) {
     }
 }
 
+/**
+ * Logic and UI for the input field, submit button, and post-answer feedback.
+ */
 @Composable
 fun QuizInteractionArea(
     isAnswered: Boolean,
@@ -304,6 +329,7 @@ fun QuizInteractionArea(
     onFinish: () -> Unit,
     toneGenerator: ToneGenerator
 ) {
+    // Numeric validation: ensures button is only enabled when valid digits are entered
     val isInputInvalid = userAnswer.isNotEmpty() && !userAnswer.all { it.isDigit() }
 
     if (!isAnswered) {
@@ -350,11 +376,14 @@ fun QuizInteractionArea(
                 if (isCorrect) {
                     onCorrectAnswer()
                     onFeedbackUpdate("CORRECT! 🎉")
+                    // Play success tone if sound is enabled
                     if (viewModel.isSoundEnabled) {
                         toneGenerator.startTone(ToneGenerator.TONE_PROP_ACK, 200)
                     }
                 } else {
+                    // Logic to optionally reveal the answer based on settings
                     onFeedbackUpdate(if (viewModel.showAnswerAfterWrong) "WRONG! It was $correctAnswer" else "INCORRECT! ❌")
+                    // Play error tone if sound is enabled
                     if (viewModel.isSoundEnabled) {
                         toneGenerator.startTone(ToneGenerator.TONE_PROP_NACK, 200)
                     }
@@ -366,7 +395,7 @@ fun QuizInteractionArea(
                 containerColor = accentColor,
                 disabledContainerColor = accentColor.copy(alpha = 0.5f)
             ),
-            enabled = userAnswer.isNotBlank() && !isInputInvalid && imageBitmap != null
+            enabled = (userAnswer.isNotBlank() && !isInputInvalid && imageBitmap != null)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Check, contentDescription = null, tint = Color.Black)
@@ -375,6 +404,7 @@ fun QuizInteractionArea(
             }
         }
     } else {
+        // Result display after user has submitted an answer
         val isCorrect = feedbackText.startsWith("CORRECT")
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -393,6 +423,7 @@ fun QuizInteractionArea(
 
         Spacer(modifier = Modifier.height(24.dp))
 
+        // Navigation to next step
         Button(
             onClick = {
                 if (currentQuestionIndex < totalQuestions - 1) {
