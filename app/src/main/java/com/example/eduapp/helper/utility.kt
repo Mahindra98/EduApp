@@ -47,15 +47,19 @@ fun loadAssetImage(context: Context, path: String): ImageBitmap? {
  */
 
 @Composable
-
 fun rememberAssetImage(path: String): ImageBitmap? {
-
     val context = LocalContext.current
-
     return remember(path) {
-
         loadAssetImage(context, path)
-
     }
+}
 
+/**
+ * Extracts the correct answer from the image path string.
+ * Logic: everything after last '_' before extension.
+ * Example: "level01_pic05_6.jpg" -> "6"
+ */
+fun extractAnswerFromPath(path: String?): String {
+    if (path == null) return ""
+    return path.substringBeforeLast(".").substringAfterLast("_")
 }
