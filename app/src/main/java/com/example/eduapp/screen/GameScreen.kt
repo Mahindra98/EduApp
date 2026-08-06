@@ -1,6 +1,7 @@
 package com.example.eduapp.screen
 
 import android.content.Context
+import android.content.res.Configuration
 import android.media.AudioManager
 import android.media.ToneGenerator
 import androidx.compose.foundation.BorderStroke
@@ -18,7 +19,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Check
@@ -41,11 +44,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -63,6 +68,9 @@ fun GameScreen(
     level: String,
     modifier: Modifier = Modifier
 ) {
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
     val backgroundColor = if (viewModel.isDarkMode) Color(0xFF050B18) else Color(0xFF0D1B3E)
     val cardBgColor = if (viewModel.isDarkMode) Color(0xFF0D162B) else Color(0xFF162A5A)
     val accentColor = Color(0xFFFFB300)
@@ -70,7 +78,6 @@ fun GameScreen(
     
     val toneGenerator = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 100) }
 
-    // Load all images in the level folder
     val quizImages = remember(level) {
         try {
             val files = currentContext.assets.list(level)
@@ -83,12 +90,12 @@ fun GameScreen(
         }
     }
 
-    var currentQuestionIndex by remember { mutableIntStateOf(0) }
-    var score by remember { mutableIntStateOf(0) }
-    var userAnswer by remember { mutableStateOf("") }
-    var quizFinished by remember { mutableStateOf(value = false) }
-    var feedbackText by remember { mutableStateOf("") }
-    var isAnswered by remember { mutableStateOf(value = false) }
+    var currentQuestionIndex by rememberSaveable { mutableIntStateOf(0) }
+    var score by rememberSaveable { mutableIntStateOf(0) }
+    var userAnswer by rememberSaveable { mutableStateOf("") }
+    var quizFinished by rememberSaveable { mutableStateOf(value = false) }
+    var feedbackText by rememberSaveable { mutableStateOf("") }
+    var isAnswered by rememberSaveable { mutableStateOf(value = false) }
 
     val currentImagePath = if (currentQuestionIndex < quizImages.size) {
         quizImages[currentQuestionIndex]
@@ -124,189 +131,281 @@ fun GameScreen(
         },
         containerColor = backgroundColor
     ) { innerPadding ->
-        Column(
-            modifier = modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            // Stats Row
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                colors = CardDefaults.cardColors(containerColor = cardBgColor),
-                shape = RoundedCornerShape(16.dp),
-                elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+        if (isLandscape) {
+            Row(
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(16.dp),
+                horizontalArrangement = Arrangement.spacedBy(24.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically
+                // Left Side: Image
+                Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.Center) {
+                    QuizImageCard(imageBitmap)
+                }
+
+                // Right Side: Input/Feedback
+                Column(
+                    modifier = Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
                 ) {
-                    Column {
-                        Text(text = userName, color = accentColor, fontWeight = FontWeight.Bold, fontSize = 18.sp)
-                        Text(text = "Question ${currentQuestionIndex + 1} / ${quizImages.size}", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
-                    }
-                    Box(
-                        modifier = Modifier
-                            .background(accentColor, RoundedCornerShape(8.dp))
-                            .padding(horizontal = 12.dp, vertical = 6.dp)
-                    ) {
-                        Text(
-                            text = "$score / $totalPossibleScore",
-                            color = Color.Black,
-                            fontWeight = FontWeight.Black,
-                            fontSize = 16.sp
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            // Quiz Image Card
-            Card(
-                modifier = Modifier
-                    .size(280.dp)
-                    .border(2.dp, secondaryColor, RoundedCornerShape(24.dp)),
-                shape = RoundedCornerShape(24.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
-            ) {
-                Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    if (imageBitmap != null) {
-                        Image(
-                            bitmap = imageBitmap,
-                            contentDescription = "Quiz Image",
-                            modifier = Modifier.fillMaxSize().padding(16.dp)
-                        )
-                    } else {
-                        Text("Loading...", color = Color.Gray)
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(32.dp))
-
-            if (!isAnswered) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .background(cardBgColor, RoundedCornerShape(16.dp))
-                        .padding(16.dp)
-                ) {
-                    OutlinedTextField(
-                        value = userAnswer,
-                        onValueChange = { userAnswer = it },
-                        placeholder = { Text("Enter your answer", color = Color.Gray) },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(Color.White),
-                        singleLine = true,
-                        colors = OutlinedTextFieldDefaults.colors(
-                            focusedBorderColor = Color.Transparent,
-                            unfocusedBorderColor = Color.Transparent,
-                            cursorColor = Color.Black,
-                            focusedTextColor = Color.Black,
-                            unfocusedTextColor = Color.Black
-                        )
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Button(
-                    onClick = {
-                        isAnswered = true
-                        val isCorrect = userAnswer.trim().equals(correctAnswer, ignoreCase = true)
-                        
-                        if (isCorrect) {
-                            score += 10
-                            feedbackText = "CORRECT! 🎉"
-                            if (viewModel.isSoundEnabled) {
-                                toneGenerator.startTone(ToneGenerator.TONE_PROP_ACK, 200)
-                            }
-                        } else {
-                            feedbackText = if (viewModel.showAnswerAfterWrong) {
-                                "WRONG! It was $correctAnswer"
-                            } else {
-                                "INCORRECT! ❌"
-                            }
-                            if (viewModel.isSoundEnabled) {
-                                toneGenerator.startTone(ToneGenerator.TONE_PROP_NACK, 200)
-                            }
-                        }
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth(0.8f)
-                        .height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = accentColor),
-                    enabled = userAnswer.isNotBlank() && imageBitmap != null
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Default.Check, contentDescription = null, tint = Color.Black)
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text("SUBMIT", color = Color.Black, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
-                    }
-                }
-            } else {
-                val isCorrect = feedbackText.startsWith("CORRECT")
-                
-                Card(
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = CardDefaults.cardColors(
-                        containerColor = if (isCorrect) Color(0xFF4CAF50).copy(alpha = 0.2f) else Color(0xFFF44336).copy(alpha = 0.2f)
-                    ),
-                    shape = RoundedCornerShape(16.dp),
-                    border = BorderStroke(1.dp, if (isCorrect) Color(0xFF4CAF50) else Color(0xFFF44336))
-                ) {
-                    Text(
-                        text = feedbackText,
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = if (isCorrect) Color(0xFF81C784) else Color(0xFFE57373),
-                        modifier = Modifier.padding(24.dp).align(Alignment.CenterHorizontally)
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(24.dp))
-
-                Button(
-                    onClick = {
-                        if (currentQuestionIndex < quizImages.size - 1) {
+                    QuizStatsCard(userName, currentQuestionIndex, quizImages.size, score, totalPossibleScore, cardBgColor, accentColor)
+                    Spacer(modifier = Modifier.height(16.dp))
+                    
+                    QuizInteractionArea(
+                        isAnswered = isAnswered,
+                        userAnswer = userAnswer,
+                        onAnswerChange = { userAnswer = it },
+                        feedbackText = feedbackText,
+                        imageBitmap = imageBitmap,
+                        correctAnswer = correctAnswer,
+                        viewModel = viewModel,
+                        secondaryColor = secondaryColor,
+                        accentColor = accentColor,
+                        cardBgColor = cardBgColor,
+                        currentQuestionIndex = currentQuestionIndex,
+                        totalQuestions = quizImages.size,
+                        onCorrectAnswer = { score += 10 },
+                        onFeedbackUpdate = { feedbackText = it },
+                        onAnswered = { isAnswered = true },
+                        onNextQuestion = {
                             currentQuestionIndex++
                             userAnswer = ""
                             feedbackText = ""
                             isAnswered = false
-                        } else {
-                            quizFinished = true
-                        }
-                    },
-                    modifier = Modifier.fillMaxWidth(0.8f).height(56.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = secondaryColor)
-                ) {
-                    Text(
-                        if (currentQuestionIndex < quizImages.size - 1) "NEXT QUESTION" else "SEE RESULTS",
-                        color = Color.White,
-                        fontWeight = FontWeight.Bold
+                        },
+                        onFinish = { quizFinished = true },
+                        toneGenerator = toneGenerator
                     )
                 }
             }
-
-            Spacer(modifier = Modifier.weight(1f))
-
-            Button(
-                onClick = { quizFinished = true },
-                modifier = Modifier.fillMaxWidth(0.5f),
-                colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.5f))
+        } else {
+            Column(
+                modifier = modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(24.dp)
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text("Finish Quiz Early")
+                QuizStatsCard(userName, currentQuestionIndex, quizImages.size, score, totalPossibleScore, cardBgColor, accentColor)
+                Spacer(modifier = Modifier.height(32.dp))
+                QuizImageCard(imageBitmap)
+                Spacer(modifier = Modifier.height(32.dp))
+                
+                QuizInteractionArea(
+                    isAnswered = isAnswered,
+                    userAnswer = userAnswer,
+                    onAnswerChange = { userAnswer = it },
+                    feedbackText = feedbackText,
+                    imageBitmap = imageBitmap,
+                    correctAnswer = correctAnswer,
+                    viewModel = viewModel,
+                    secondaryColor = secondaryColor,
+                    accentColor = accentColor,
+                    cardBgColor = cardBgColor,
+                    currentQuestionIndex = currentQuestionIndex,
+                    totalQuestions = quizImages.size,
+                    onCorrectAnswer = { score += 10 },
+                    onFeedbackUpdate = { feedbackText = it },
+                    onAnswered = { isAnswered = true },
+                    onNextQuestion = {
+                        currentQuestionIndex++
+                        userAnswer = ""
+                        feedbackText = ""
+                        isAnswered = false
+                    },
+                    onFinish = { quizFinished = true },
+                    toneGenerator = toneGenerator
+                )
+
+                Spacer(modifier = Modifier.weight(1f))
+
+                Button(
+                    onClick = { quizFinished = true },
+                    modifier = Modifier.fillMaxWidth(0.5f),
+                    colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.5f))
+                ) {
+                    Text("Finish Quiz Early")
+                }
             }
+        }
+    }
+}
+
+@Composable
+fun QuizStatsCard(userName: String, currentIndex: Int, totalCount: Int, score: Int, totalPossible: Int, bgColor: Color, accentColor: Color) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        colors = CardDefaults.cardColors(containerColor = bgColor),
+        shape = RoundedCornerShape(16.dp),
+        elevation = CardDefaults.cardElevation(defaultElevation = 4.dp)
+    ) {
+        Row(
+            modifier = Modifier.padding(16.dp).fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(text = userName, color = accentColor, fontWeight = FontWeight.Bold, fontSize = 18.sp)
+                Text(text = "Question ${currentIndex + 1} / $totalCount", color = Color.White.copy(alpha = 0.7f), fontSize = 12.sp)
+            }
+            Box(
+                modifier = Modifier.background(accentColor, RoundedCornerShape(8.dp)).padding(horizontal = 12.dp, vertical = 6.dp)
+            ) {
+                Text(text = "$score / $totalPossible", color = Color.Black, fontWeight = FontWeight.Black, fontSize = 16.sp)
+            }
+        }
+    }
+}
+
+@Composable
+fun QuizImageCard(imageBitmap: androidx.compose.ui.graphics.ImageBitmap?) {
+    Card(
+        modifier = Modifier.size(280.dp).border(2.dp, Color(0xFF2E4D9C), RoundedCornerShape(24.dp)),
+        shape = RoundedCornerShape(24.dp),
+        colors = CardDefaults.cardColors(containerColor = Color.White),
+        elevation = CardDefaults.cardElevation(defaultElevation = 8.dp)
+    ) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            if (imageBitmap != null) {
+                Image(
+                    bitmap = imageBitmap,
+                    contentDescription = "Quiz Image",
+                    modifier = Modifier.fillMaxSize().padding(16.dp)
+                )
+            } else {
+                Text("Loading...", color = Color.Gray)
+            }
+        }
+    }
+}
+
+@Composable
+fun QuizInteractionArea(
+    isAnswered: Boolean,
+    userAnswer: String,
+    onAnswerChange: (String) -> Unit,
+    feedbackText: String,
+    imageBitmap: Any?,
+    correctAnswer: String,
+    viewModel: AppViewModel,
+    secondaryColor: Color,
+    accentColor: Color,
+    cardBgColor: Color,
+    currentQuestionIndex: Int,
+    totalQuestions: Int,
+    onCorrectAnswer: () -> Unit,
+    onFeedbackUpdate: (String) -> Unit,
+    onAnswered: () -> Unit,
+    onNextQuestion: () -> Unit,
+    onFinish: () -> Unit,
+    toneGenerator: ToneGenerator
+) {
+    val isInputInvalid = userAnswer.isNotEmpty() && !userAnswer.all { it.isDigit() }
+
+    if (!isAnswered) {
+        Box(
+            modifier = Modifier.fillMaxWidth().background(cardBgColor, RoundedCornerShape(16.dp)).padding(16.dp)
+        ) {
+            Column {
+                OutlinedTextField(
+                    value = userAnswer,
+                    onValueChange = onAnswerChange,
+                    placeholder = { Text("Enter your answer", color = Color.Gray) },
+                    modifier = Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(Color.White),
+                    singleLine = true,
+                    isError = isInputInvalid,
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = if (isInputInvalid) MaterialTheme.colorScheme.error else Color.Transparent,
+                        unfocusedBorderColor = if (isInputInvalid) MaterialTheme.colorScheme.error else Color.Transparent,
+                        errorBorderColor = MaterialTheme.colorScheme.error,
+                        cursorColor = Color.Black,
+                        focusedTextColor = Color.Black,
+                        unfocusedTextColor = Color.Black,
+                        errorTextColor = Color.Black
+                    )
+                )
+                if (isInputInvalid) {
+                    Text(
+                        text = "Numbers only, please!",
+                        color = MaterialTheme.colorScheme.error,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(top = 4.dp, start = 4.dp)
+                    )
+                }
+            }
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = {
+                onAnswered()
+                val isCorrect = userAnswer.trim().equals(correctAnswer, ignoreCase = true)
+                
+                if (isCorrect) {
+                    onCorrectAnswer()
+                    onFeedbackUpdate("CORRECT! 🎉")
+                    if (viewModel.isSoundEnabled) {
+                        toneGenerator.startTone(ToneGenerator.TONE_PROP_ACK, 200)
+                    }
+                } else {
+                    onFeedbackUpdate(if (viewModel.showAnswerAfterWrong) "WRONG! It was $correctAnswer" else "INCORRECT! ❌")
+                    if (viewModel.isSoundEnabled) {
+                        toneGenerator.startTone(ToneGenerator.TONE_PROP_NACK, 200)
+                    }
+                }
+            },
+            modifier = Modifier.fillMaxWidth(0.8f).height(56.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(
+                containerColor = accentColor,
+                disabledContainerColor = accentColor.copy(alpha = 0.5f)
+            ),
+            enabled = userAnswer.isNotBlank() && !isInputInvalid && imageBitmap != null
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Default.Check, contentDescription = null, tint = Color.Black)
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("SUBMIT", color = Color.Black, fontWeight = FontWeight.ExtraBold, fontSize = 18.sp)
+            }
+        }
+    } else {
+        val isCorrect = feedbackText.startsWith("CORRECT")
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = if (isCorrect) Color(0xFF4CAF50).copy(alpha = 0.2f) else Color(0xFFF44336).copy(alpha = 0.2f)),
+            shape = RoundedCornerShape(16.dp),
+            border = BorderStroke(1.dp, if (isCorrect) Color(0xFF4CAF50) else Color(0xFFF44336))
+        ) {
+            Text(
+                text = feedbackText,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                color = if (isCorrect) Color(0xFF81C784) else Color(0xFFE57373),
+                modifier = Modifier.padding(24.dp).align(Alignment.CenterHorizontally)
+            )
+        }
+
+        Spacer(modifier = Modifier.height(24.dp))
+
+        Button(
+            onClick = {
+                if (currentQuestionIndex < totalQuestions - 1) {
+                    onNextQuestion()
+                } else {
+                    onFinish()
+                }
+            },
+            modifier = Modifier.fillMaxWidth(0.8f).height(56.dp),
+            shape = RoundedCornerShape(16.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = secondaryColor)
+        ) {
+            Text(if (currentQuestionIndex < totalQuestions - 1) "NEXT QUESTION" else "SEE RESULTS", color = Color.White, fontWeight = FontWeight.Bold)
         }
     }
 }

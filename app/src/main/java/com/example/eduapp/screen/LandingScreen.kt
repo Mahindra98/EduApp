@@ -36,7 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -47,14 +47,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.navigation.NavHostController
-
 import com.example.eduapp.viewmodel.AppViewModel
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, modifier: Modifier = Modifier) {
-    var name by remember { mutableStateOf("") }
-    var selectedLevel by remember { mutableStateOf("1") }
+    var name by rememberSaveable { mutableStateOf("") }
+    var selectedLevel by rememberSaveable { mutableStateOf("1") }
 
     val backgroundColor = if (viewModel.isDarkMode) Color(0xFF050B18) else Color(0xFF0D1B3E)
     val cardBgColor = if (viewModel.isDarkMode) Color(0xFF0D162B) else Color(0xFF162A5A)
@@ -222,14 +221,17 @@ fun LandingScreen(navController: NavHostController, viewModel: AppViewModel, mod
                     .fillMaxWidth(0.8f)
                     .height(64.dp),
                 shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = accentColor),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = accentColor,
+                    disabledContainerColor = accentColor.copy(alpha = 0.5f)
+                ),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 8.dp),
                 enabled = name.isNotBlank()
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
                         modifier = Modifier
-                            .background(Color.White, CircleShape)
+                            .background(if (name.isNotBlank()) Color.White else Color.White.copy(alpha = 0.5f), CircleShape)
                             .size(32.dp),
                         contentAlignment = Alignment.Center
                     ) {
