@@ -28,6 +28,10 @@ import com.example.eduapp.ui.theme.EduAppTheme
 import com.example.eduapp.viewmodel.AppViewModel
 import com.example.eduapp.viewmodel.AppViewModelFactory
 
+/**
+ * Main entry point of the Android application.
+ * Responsibilities: Database initialization, ViewModel injection, and high-level Theme management.
+ */
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -35,6 +39,7 @@ class MainActivity : ComponentActivity() {
         val currentContext = applicationContext
 
         setContent {
+            // Initialize Room database singleton
             val db = remember {
                 Room.databaseBuilder(
                     currentContext.applicationContext,
@@ -42,10 +47,13 @@ class MainActivity : ComponentActivity() {
                     "app_db",
                 ).build()
             }
+            
+            // Inject AppViewModel using a custom factory to provide the database DAO
             val viewModel: AppViewModel = viewModel(
-                factory = remember { AppViewModelFactory(db.appDao()) }
+                factory = remember { AppViewModelFactory(db.appDao()) },
             )
 
+            // Wrap the entire app in the custom theme, observing the ViewModel's dark mode state
             EduAppTheme(darkTheme = viewModel.isDarkMode) {
                 AppNav(currentContext, viewModel)
                 }
@@ -53,14 +61,22 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+/**
+ * Main navigation controller for the application.
+ * Defines all routes and handles data passing between screens.
+ */
 @Composable
 fun AppNav(currentContext: Context, viewModel: AppViewModel) {
-    //Obtain the Nav controller
     val navController = rememberNavController()
-    //set NavHost and the routes
+    
     NavHost(navController = navController, startDestination = "landing") {
+        // Welcome/Home screen
         composable("landing") { LandingScreen(navController, viewModel = viewModel) }
+        
+        // Settings/Configuration screen
         composable("setting") { SettingScreen(currentContext, navController, viewModel) }
+        
+        // Active gameplay screen with path-based arguments for name and difficulty level
         composable(
             route = "game/{userName}/{level}",
             arguments = listOf(
@@ -72,9 +88,12 @@ fun AppNav(currentContext: Context, viewModel: AppViewModel) {
             val level = backStackEntry.arguments?.getString("level") ?: "1"
             GameScreen(currentContext, navController, viewModel, userName, level)
         }
+        
+        // Results/Leaderboard screen
         composable("score") { ScoreScreen(currentContext, navController, viewModel = viewModel) }
+        
+        // Debug screen for database verification
         composable("testDB") { TestDBScreen(currentContext) }
-
     }
 }
 
