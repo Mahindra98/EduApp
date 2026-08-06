@@ -3,7 +3,6 @@ package com.example.eduapp.screen
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -31,11 +30,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.ExposedDropdownMenuAnchorType
-import androidx.compose.material3.ExposedDropdownMenuBox
-import androidx.compose.material3.ExposedDropdownMenuDefaults
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -86,11 +81,9 @@ fun SettingScreen(
     val accentColor = Color(0xFFFFB300)
 
     // Local UI state for navigation and dialogs
-    var expandedLanguage by rememberSaveable { mutableStateOf(value = false) }
     var showDeleteDialog by rememberSaveable { mutableStateOf(value = false) }
     var userToEdit by remember { mutableStateOf<User?>(null) }
     
-    val languages = listOf("English", "Chinese", "Hindi")
     val users by viewModel.users.collectAsState(initial = emptyList())
 
     Scaffold(
@@ -149,54 +142,9 @@ fun SettingScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(24.dp))
-
-            // Section 2: Localization / Language Selection
-            Text("Preferences", fontWeight = FontWeight.Bold, color = accentColor, fontSize = 18.sp)
-            Spacer(modifier = Modifier.height(12.dp))
-            
-            ExposedDropdownMenuBox(
-                expanded = expandedLanguage,
-                onExpandedChange = { expandedLanguage = !expandedLanguage },
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                OutlinedTextField(
-                    value = viewModel.selectedLanguage,
-                    onValueChange = {},
-                    readOnly = true,
-                    label = { Text("App Language", color = Color.White.copy(alpha = 0.6f)) },
-                    trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expandedLanguage) },
-                    modifier = Modifier.menuAnchor(type = ExposedDropdownMenuAnchorType.PrimaryEditable, enabled = true).fillMaxWidth(),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedTextColor = Color.White,
-                        unfocusedTextColor = Color.White,
-                        focusedBorderColor = accentColor,
-                        unfocusedBorderColor = Color.White.copy(alpha = 0.3f),
-                        cursorColor = accentColor
-                    )
-                )
-                ExposedDropdownMenu(
-                    expanded = expandedLanguage,
-                    onDismissRequest = { expandedLanguage = false },
-                    modifier = Modifier.background(cardBgColor)
-                ) {
-                    languages.forEach { language ->
-                        DropdownMenuItem(
-                            text = { Text(language, color = Color.White) },
-                            onClick = {
-                                viewModel.selectedLanguage = language
-                                expandedLanguage = false
-                                Toast.makeText(currentContext, "Language changed to $language", Toast.LENGTH_SHORT).show()
-                            }
-                        )
-                    }
-                }
-            }
-
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Section 3: Manage Records (Edit/Delete specific entries)
+            // Section 2: Manage Records (Edit/Delete specific entries)
             Text("Manage History", fontWeight = FontWeight.Bold, color = accentColor, fontSize = 18.sp)
             Spacer(modifier = Modifier.height(12.dp))
             
@@ -243,7 +191,7 @@ fun SettingScreen(
 
             Spacer(modifier = Modifier.height(24.dp))
 
-            // Section 4: Destructive Actions / Data Purging
+            // Section 3: Destructive Actions / Data Purging
             Button(
                 onClick = { showDeleteDialog = true },
                 modifier = Modifier
@@ -342,7 +290,7 @@ fun SettingScreen(
 
             Spacer(modifier = Modifier.height(32.dp))
 
-            // Section 5: External Links / About Information
+            // Section 4: External Links / About Information
             Text("About", fontWeight = FontWeight.Bold, color = accentColor, fontSize = 18.sp)
             Spacer(modifier = Modifier.height(12.dp))
             

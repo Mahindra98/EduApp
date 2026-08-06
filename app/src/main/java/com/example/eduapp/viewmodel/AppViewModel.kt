@@ -23,7 +23,6 @@ class AppViewModel(private val dao: AppDao) : ViewModel() {
     var isSoundEnabled by mutableStateOf(value = true)
     var isDarkMode by mutableStateOf(value = false)
     var showAnswerAfterWrong by mutableStateOf(true)
-    var selectedLanguage by mutableStateOf("English")
 
     /**
      * Persists a new quiz completion record to the database.
