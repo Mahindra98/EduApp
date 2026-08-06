@@ -38,20 +38,25 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.navigation.NavHostController
 import com.example.eduapp.viewmodel.AppViewModel
 
+/**
+ * Screen that displays the results of the last quiz and a ranked leaderboard of all players.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ScoreScreen(currentContext: Context, navController: NavHostController, viewModel: AppViewModel, modifier: Modifier = Modifier) {
+    // Shared color definitions
     val backgroundColor = if (viewModel.isDarkMode) Color(0xFF050B18) else Color(0xFF0D1B3E)
     val cardBgColor = if (viewModel.isDarkMode) Color(0xFF0D162B) else Color(0xFF162A5A)
     val accentColor = Color(0xFFFFB300)
 
+    // Reactive stream of all users from the Room database
     val users by viewModel.users.collectAsStateWithLifecycle(initialValue = emptyList())
     
-    // Sort users to get the most recent entry
+    // Identify the entry just created in the database (most recent quiz)
     val latestUser = users.maxByOrNull { it.id }
     val latestScore = latestUser?.score ?: 0
     
-    // Dynamically calculate total possible score for the feedback section
+    // Calculate the total possible score for the feedback logic
     val totalQuestionsForLevel = remember(latestUser?.level) {
         try {
             val level = latestUser?.level ?: "1"
@@ -62,7 +67,7 @@ fun ScoreScreen(currentContext: Context, navController: NavHostController, viewM
     }
     val totalPossible = totalQuestionsForLevel * 10
     
-    // Feedback logic based on percentage
+    // Determine feedback text based on the user's performance percentage
     val percentage = if (totalPossible > 0) (latestScore.toFloat() / totalPossible) * 100 else 0f
     val feedbackMessage = when {
         percentage >= 100 -> "Perfect! You are a genius! 🌟"
@@ -75,7 +80,7 @@ fun ScoreScreen(currentContext: Context, navController: NavHostController, viewM
         topBar = {
             TopAppBar(
                 title = { Text("Quiz Summary", color = Color.White, fontWeight = FontWeight.Bold) },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = backgroundColor)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = backgroundColor),
             )
         },
         containerColor = backgroundColor
@@ -86,6 +91,7 @@ fun ScoreScreen(currentContext: Context, navController: NavHostController, viewM
                 .padding(innerPadding)
                 .padding(24.dp)
         ) {
+            // Highlights the user's performance in a prominent summary card
             if (latestUser != null) {
                 Card(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 32.dp),
@@ -128,6 +134,7 @@ fun ScoreScreen(currentContext: Context, navController: NavHostController, viewM
                 modifier = Modifier.padding(bottom = 12.dp)
             )
 
+            // Scrollable list of all previous players, sorted by highest score
             LazyColumn(modifier = Modifier.weight(1f)) {
                 items(users.sortedByDescending { it.score }) { user ->
                     Card(
@@ -161,6 +168,7 @@ fun ScoreScreen(currentContext: Context, navController: NavHostController, viewM
 
             Spacer(modifier = Modifier.height(24.dp))
 
+            // Main navigation button to restart the game
             Button(
                 onClick = { navController.navigate("landing") },
                 modifier = Modifier
