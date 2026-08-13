@@ -85,15 +85,13 @@ fun GameScreen(
     // Audio engine for correct/incorrect tones
     val toneGenerator = remember { ToneGenerator(AudioManager.STREAM_MUSIC, 100) }
 
-    // Dynamically scan the assets folder for all images belonging to the selected level and shuffle them
+    // Dynamically scan the assets folder and prepare the quiz questions
     val quizImages = remember(level) {
         try {
             val files = currentContext.assets.list(level)
-            files?.asSequence()
-                ?.filter { it.endsWith(".png") || it.endsWith(".jpg") }
+            files?.filter { it.endsWith(".png") || it.endsWith(".jpg") }
                 ?.map { "$level/$it" }
-                ?.shuffled() // Shuffles the questions for a unique experience every time
-                ?.toList() ?: emptyList()
+                ?.shuffled() ?: emptyList()
         } catch (_: Exception) {
             emptyList()
         }
@@ -140,7 +138,7 @@ fun GameScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Back", tint = Color.White)
                     }
                 },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = backgroundColor)
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = backgroundColor),
             )
         },
         containerColor = backgroundColor
@@ -395,7 +393,7 @@ fun QuizInteractionArea(
                 containerColor = accentColor,
                 disabledContainerColor = accentColor.copy(alpha = 0.5f)
             ),
-            enabled = (userAnswer.isNotBlank() && !isInputInvalid && imageBitmap != null)
+            enabled = (userAnswer.isNotBlank()) && (!isInputInvalid) && (imageBitmap != null)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Default.Check, contentDescription = null, tint = Color.Black)
